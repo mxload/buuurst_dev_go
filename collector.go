@@ -3,6 +3,7 @@ package buuurst_dev
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"net/http"
 	"time"
 
@@ -82,10 +83,14 @@ func (c *Collector) send(body *collectorLogBody) error {
 		return err
 	}
 
-	_, err = http.Post(c.config.CollectorURL, "application/json", bytes.NewReader(data))
+	res, err := http.Post(c.config.CollectorURL, "application/json", bytes.NewReader(data))
 	if err != nil {
 		return err
 	}
+	defer func() {
+		io.Copy(io.Discard, res.Body)
+		res.Body.Close()
+	}()
 
 	return nil
 }
